@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mail Template Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --panel: #1a1d27;
+      --border: #2a2d3a;
+      --accent: #D4AF37;
+      --accent-hover: #f0c94a;
+      --text: #e2e4ed;
+      --muted: #6b7280;
+      --input-bg: #12151f;
+      --success: #22c55e;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .topbar-brand .dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .topbar-sub { font-size: 12px; color: var(--muted); }
+
+    .top-actions { display: flex; gap: 10px; }
+    .btn {
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--border); }
+    .btn-accent {
+      background: var(--accent);
+      color: #111;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── LEFT PANEL ── */
+    .sidebar {
+      width: 380px;
+      min-width: 340px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sidebar-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+    }
+    .sidebar-header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .form-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+    }
+    .form-scroll::-webkit-scrollbar { width: 4px; }
+    .form-scroll::-webkit-scrollbar-track { background: transparent; }
+    .form-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .field label span { color: var(--muted); font-weight: 400; }
+
+    .field input, .field textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 13px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+    .field textarea { resize: vertical; min-height: 60px; }
+    .field input::placeholder, .field textarea::placeholder {
+      color: var(--muted);
+    }
+
+    /* image preview thumbnail */
+    .img-thumb {
+      margin-top: 8px;
+      width: 100%;
+      max-height: 80px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .img-thumb.visible { display: block; }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .generate-wrap {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .generate-wrap .btn { width: 100%; padding: 11px; font-size: 14px; }
+
+    /* ── RIGHT PANEL ── */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #e8e8e8;
+      overflow: hidden;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .preview-toolbar span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .preview-toolbar-actions { display: flex; gap: 8px; }
+
+    .preview-frame {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .preview-frame iframe {
+      width: 800px;
+      min-width: 800px;
+      height: 100%;
+      min-height: 600px;
+      border: none;
+      background: #fff;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.25);
+    }
+
+    /* ── OUTPUT MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 90%;
+      max-width: 760px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 14px; font-weight: 700; }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 20px;
+    }
+    .modal-body pre {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #a8d8ea;
+      font-family: 'Consolas', 'Courier New', monospace;
+    }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--success);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      z-index: 200;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* responsive */
+    @media (max-width: 900px) {
+      .main { flex-direction: column; }
+      .sidebar { width: 100%; min-width: unset; height: 50vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .preview-frame iframe { width: 100%; min-width: unset; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <div class="topbar-brand"><div class="dot"></div> Mail Template Builder</div>
+    <div class="topbar-sub">Customize your email · live preview</div>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-ghost" onclick="openModal()">View HTML</button>
+    <button class="btn btn-accent" onclick="downloadHTML()">Download .html</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT: FORM -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>Template Fields</h2>
+      <p>Fill in the fields below — preview updates live.</p>
+    </div>
+
+    <div class="form-scroll" id="formScroll">
+
+      <!-- IMAGES -->
+      <div class="section-label">Images</div>
+
+      <div class="field">
+        <label>Header Image URL <span>required</span></label>
+        <input type="url" id="headerImg" placeholder="https://..." oninput="updatePreview(); previewThumb('headerImg','thumbHeader')" />
+        <img class="img-thumb" id="thumbHeader" alt="header preview" onerror="this.classList.remove('visible')" />
+        <p class="hint">Top banner / hero image of the email.</p>
+      </div>
+
+      <div class="field">
+        <label>Body Image URL <span>required</span></label>
+        <input type="url" id="bodyImg" placeholder="https://..." oninput="updatePreview(); previewThumb('bodyImg','thumbBody')" />
+        <img class="img-thumb" id="thumbBody" alt="body preview" onerror="this.classList.remove('visible')" />
+        <p class="hint">Main content image below the header.</p>
+      </div>
+
+      <!-- CTA -->
+      <div class="section-label">Call to Action</div>
+
+      <div class="field">
+        <label>Button Text</label>
+        <input type="text" id="ctaText" value="REGISTER NOW" oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>Button URL</label>
+        <input type="url" id="ctaUrl" placeholder="https://forms.gle/..." oninput="updatePreview()" />
+      </div>
+
+      <!-- ORG INFO -->
+      <div class="section-label">Organization</div>
+
+      <div class="field">
+        <label>Organization Name</label>
+        <input type="text" id="orgName" value="PIEDS" oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>Organization Tagline</label>
+        <input type="text" id="orgTagline" value="Pilani Innovation &amp; Entrepreneurship Development Society" oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="orgLocation" value="BITS Pilani · Rajasthan, India" oninput="updatePreview()" />
+      </div>
+
+      <!-- SOCIALS -->
+      <div class="section-label">Social Links</div>
+
+      <div class="field">
+        <label>Instagram URL</label>
+        <input type="url" id="instaUrl" placeholder="https://www.instagram.com/..." oninput="updatePreview()" />
+      </div>
+
+      <div class="field">
+        <label>LinkedIn URL</label>
+        <input type="url" id="linkedinUrl" placeholder="https://www.linkedin.com/company/..." oninput="updatePreview()" />
+      </div>
+
+      <!-- FOOTER -->
+      <div class="section-label">Footer</div>
+
+      <div class="field">
+        <label>Disclaimer Text</label>
+        <textarea id="disclaimer" oninput="updatePreview()">YOU RECEIVED THIS BECAUSE YOU ARE A STUDENT OR FACULTY AT BITS PILANI.</textarea>
+      </div>
+
+      <div class="field">
+        <label>Copyright Text</label>
+        <input type="text" id="copyright" value="© 2026 PIEDS, BITS PILANI. ALL RIGHTS RESERVED." oninput="updatePreview()" />
+      </div>
+
+      <!-- PAGE META -->
+      <div class="section-label">Page Meta</div>
+
+      <div class="field">
+        <label>Email Subject / Title</label>
+        <input type="text" id="pageTitle" value="Nodeybuild iDeathon" oninput="updatePreview()" />
+      </div>
+
+    </div><!-- /form-scroll -->
+
+    <div class="generate-wrap">
+      <button class="btn btn-accent" onclick="downloadHTML()">Download HTML File</button>
+    </div>
+  </aside>
+
+  <!-- RIGHT: PREVIEW -->
+  <div class="preview-pane">
+    <div class="preview-toolbar">
+      <span>Live Preview</span>
+      <div class="preview-toolbar-actions">
+        <button class="btn btn-ghost" onclick="openModal()">Copy HTML</button>
+      </div>
+    </div>
+    <div class="preview-frame">
+      <iframe id="previewFrame" title="Email Preview"></iframe>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- HTML OUTPUT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Generated HTML</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <pre id="htmlOutput"></pre>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn btn-success" onclick="copyHTML()">Copy to Clipboard</button>
+      <button class="btn btn-accent" onclick="downloadHTML()">Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  function val(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function generateHTML() {
+    const headerImg   = val('headerImg')   || 'https://via.placeholder.com/800x300?text=Header+Image';
+    const bodyImg     = val('bodyImg')     || 'https://via.placeholder.com/800x500?text=Body+Image';
+    const ctaText     = val('ctaText')     || 'REGISTER NOW';
+    const ctaUrl      = val('ctaUrl')      || '#';
+    const orgName     = val('orgName')     || 'Organization';
+    const orgTagline  = val('orgTagline')  || '';
+    const orgLocation = val('orgLocation') || '';
+    const instaUrl    = val('instaUrl')    || '#';
+    const linkedinUrl = val('linkedinUrl') || '#';
+    const disclaimer  = val('disclaimer')  || '';
+    const copyright   = val('copyright')  || '';
+    const pageTitle   = val('pageTitle')   || 'Email';
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escHtml(pageTitle)}</title>
+</head>
+
+<body style="margin:0; padding:0; background-color:#f0f0f0; text-align:center;">
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" align="center">
+<tr>
+<td align="center">
+
+<!-- MAIN CONTAINER -->
+<table width="800" cellpadding="0" cellspacing="0" border="0" align="center" style="background:#ffffff;">
+
+    <!-- HEADER IMAGE -->
+    <tr>
+        <td align="center">
+            <img src="${escAttr(headerImg)}"
+                 width="100%"
+                 style="display:block; border:0;">
+        </td>
+    </tr>
+
+    <!-- BODY IMAGE -->
+    <tr>
+        <td align="center">
+            <img src="${escAttr(bodyImg)}"
+                 width="100%"
+                 style="display:block; border:0;">
+        </td>
+    </tr>
+
+    <!-- FOOTER -->
+    <tr>
+        <td align="center" style="padding:40px 20px; font-family:Arial, sans-serif;">
+
+            <!-- CTA BUTTON -->
+            <a href="${escAttr(ctaUrl)}"
+               target="_blank"
+               style="display:inline-block; background-color:#D4AF37; color:#1a1a1a; padding:15px 50px; border:2px solid #1a1a1a; text-decoration:none; font-weight:bold; font-size:16px; letter-spacing:2px;">
+               ${escHtml(ctaText)}
+            </a>
+
+            <!-- ORG NAME -->
+            <p style="margin-top:30px; font-size:18px; font-weight:bold; color:#1a1a1a;">
+                ${escHtml(orgName)}
+            </p>
+
+            <!-- INFO -->
+            <p style="color:#666; font-size:14px; margin:10px 0;">
+                ${escHtml(orgTagline)}<br>
+                ${escHtml(orgLocation)}
+            </p>
+
+            <!-- SOCIAL -->
+            <p style="margin:20px 0;">
+                <a href="${escAttr(instaUrl)}"
+                   target="_blank"
+                   style="margin-right:15px; text-decoration:none; color:#333; font-weight:bold; font-size:13px;">
+                    INSTAGRAM
+                </a>
+
+                <a href="${escAttr(linkedinUrl)}"
+                   target="_blank"
+                   style="text-decoration:none; color:#333; font-weight:bold; font-size:13px;">
+                    LINKEDIN
+                </a>
+            </p>
+
+            <!-- FOOTER TEXT -->
+            <p style="font-size:12px; color:#999; margin-top:20px;">
+                ${escHtml(disclaimer)}
+            </p>
+
+            <p style="font-size:12px; color:#999;">
+                ${escHtml(copyright)}
+            </p>
+
+        </td>
+    </tr>
+
+</table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>`;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // For URLs inside attributes we do minimal escaping — do NOT double-escape & already in URLs
+  function escAttr(str) {
+    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function updatePreview() {
+    const html = generateHTML();
+    const iframe = document.getElementById('previewFrame');
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+  }
+
+  function previewThumb(inputId, thumbId) {
+    const url = document.getElementById(inputId).value.trim();
+    const thumb = document.getElementById(thumbId);
+    if (url) {
+      thumb.src = url;
+      thumb.classList.add('visible');
+    } else {
+      thumb.classList.remove('visible');
+    }
+  }
+
+  function openModal() {
+    document.getElementById('htmlOutput').textContent = generateHTML();
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+  }
+
+  function copyHTML() {
+    const html = generateHTML();
+    navigator.clipboard.writeText(html).then(() => showToast('Copied to clipboard!'));
+  }
+
+  function downloadHTML() {
+    const html = generateHTML();
+    const title = val('pageTitle') || 'email-template';
+    const filename = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-]/g, '') + '.html';
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Downloaded ' + filename);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Close modal on overlay click
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Initial render
+  updatePreview();
+</script>
+</body>
+</html>
