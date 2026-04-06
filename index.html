@@ -192,6 +192,69 @@
     }
     .img-thumb.visible { display: block; }
 
+    /* toggle switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .toggle-row .label-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .toggle-wrap .toggle-status {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      min-width: 26px;
+      text-align: right;
+    }
+    .toggle-wrap .toggle-status.on  { color: var(--success); }
+    .toggle-wrap .toggle-status.off { color: var(--muted); }
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
+
+    /* disabled image field */
+    .img-field-body {
+      transition: opacity 0.2s;
+    }
+    .img-field-body.disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
     .hint {
       font-size: 11px;
       color: var(--muted);
@@ -370,17 +433,39 @@
       <div class="section-label">Images</div>
 
       <div class="field">
-        <label>Header Image URL <span>required</span></label>
-        <input type="url" id="headerImg" placeholder="https://..." oninput="updatePreview(); previewThumb('headerImg','thumbHeader')" />
-        <img class="img-thumb" id="thumbHeader" alt="header preview" onerror="this.classList.remove('visible')" />
-        <p class="hint">Top banner / hero image of the email.</p>
+        <div class="toggle-row">
+          <span class="label-text">Header Image URL</span>
+          <div class="toggle-wrap">
+            <span class="toggle-status on" id="headerToggleStatus">ON</span>
+            <label class="switch">
+              <input type="checkbox" id="headerToggle" checked onchange="toggleImgField('header')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="img-field-body" id="headerFieldBody">
+          <input type="url" id="headerImg" placeholder="https://..." oninput="updatePreview(); previewThumb('headerImg','thumbHeader')" />
+          <img class="img-thumb" id="thumbHeader" alt="header preview" onerror="this.classList.remove('visible')" />
+          <p class="hint">Top banner / hero image of the email.</p>
+        </div>
       </div>
 
       <div class="field">
-        <label>Body Image URL <span>required</span></label>
-        <input type="url" id="bodyImg" placeholder="https://..." oninput="updatePreview(); previewThumb('bodyImg','thumbBody')" />
-        <img class="img-thumb" id="thumbBody" alt="body preview" onerror="this.classList.remove('visible')" />
-        <p class="hint">Main content image below the header.</p>
+        <div class="toggle-row">
+          <span class="label-text">Body Image URL</span>
+          <div class="toggle-wrap">
+            <span class="toggle-status on" id="bodyToggleStatus">ON</span>
+            <label class="switch">
+              <input type="checkbox" id="bodyToggle" checked onchange="toggleImgField('body')">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+        <div class="img-field-body" id="bodyFieldBody">
+          <input type="url" id="bodyImg" placeholder="https://..." oninput="updatePreview(); previewThumb('bodyImg','thumbBody')" />
+          <img class="img-thumb" id="thumbBody" alt="body preview" onerror="this.classList.remove('visible')" />
+          <p class="hint">Main content image below the header.</p>
+        </div>
       </div>
 
       <!-- CTA -->
@@ -497,9 +582,22 @@
     return el ? el.value.trim() : '';
   }
 
+  function toggleImgField(which) {
+    const toggle  = document.getElementById(which + 'Toggle');
+    const body    = document.getElementById(which + 'FieldBody');
+    const status  = document.getElementById(which + 'ToggleStatus');
+    const enabled = toggle.checked;
+    body.classList.toggle('disabled', !enabled);
+    status.textContent = enabled ? 'ON' : 'OFF';
+    status.className = 'toggle-status ' + (enabled ? 'on' : 'off');
+    updatePreview();
+  }
+
   function generateHTML() {
-    const headerImg   = val('headerImg')   || 'https://via.placeholder.com/800x300?text=Header+Image';
-    const bodyImg     = val('bodyImg')     || 'https://via.placeholder.com/800x500?text=Body+Image';
+    const useHeader = document.getElementById('headerToggle').checked;
+    const useBody   = document.getElementById('bodyToggle').checked;
+    const headerImg = useHeader ? (val('headerImg') || 'https://via.placeholder.com/800x300?text=Header+Image') : null;
+    const bodyImg   = useBody   ? (val('bodyImg')   || 'https://via.placeholder.com/800x500?text=Body+Image')   : null;
     const ctaText     = val('ctaText')     || 'REGISTER NOW';
     const ctaUrl      = val('ctaUrl')      || '#';
     const orgName     = val('orgName')     || 'Organization';
@@ -528,23 +626,23 @@
 <!-- MAIN CONTAINER -->
 <table width="800" cellpadding="0" cellspacing="0" border="0" align="center" style="background:#ffffff;">
 
-    <!-- HEADER IMAGE -->
+    ${headerImg ? `<!-- HEADER IMAGE -->
     <tr>
         <td align="center">
             <img src="${escAttr(headerImg)}"
                  width="100%"
                  style="display:block; border:0;">
         </td>
-    </tr>
+    </tr>` : '<!-- header image disabled -->'}
 
-    <!-- BODY IMAGE -->
+    ${bodyImg ? `<!-- BODY IMAGE -->
     <tr>
         <td align="center">
             <img src="${escAttr(bodyImg)}"
                  width="100%"
                  style="display:block; border:0;">
         </td>
-    </tr>
+    </tr>` : '<!-- body image disabled -->'}
 
     <!-- FOOTER -->
     <tr>
