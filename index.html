@@ -504,12 +504,12 @@
 
       <div class="field">
         <label>Instagram URL</label>
-        <input type="url" id="instaUrl" placeholder="https://www.instagram.com/..." oninput="updatePreview()" />
+        <input type="url" id="instaUrl" value="https://www.instagram.com/pieds_bitspilani/" oninput="updatePreview()" />
       </div>
 
       <div class="field">
         <label>LinkedIn URL</label>
-        <input type="url" id="linkedinUrl" placeholder="https://www.linkedin.com/company/..." oninput="updatePreview()" />
+        <input type="url" id="linkedinUrl" value="https://www.linkedin.com/company/pilani-innovation-entrepreneurship-development-society-pieds-bits-pilani/posts/?feedView=all" oninput="updatePreview()" />
       </div>
 
       <!-- FOOTER -->
@@ -582,6 +582,18 @@
     return el ? el.value.trim() : '';
   }
 
+  function normalizeGithubUrl(url) {
+    if (!url) return url;
+    // Check if it's a github.com URL (not raw.githubusercontent.com which is already raw)
+    if (/^https?:\/\/(www\.)?github\.com\//i.test(url)) {
+      // Check if raw=true is already present
+      if (!/[?&]raw=true/i.test(url)) {
+        url += (url.includes('?') ? '&' : '?') + 'raw=true';
+      }
+    }
+    return url;
+  }
+
   function toggleImgField(which) {
     const toggle  = document.getElementById(which + 'Toggle');
     const body    = document.getElementById(which + 'FieldBody');
@@ -596,8 +608,8 @@
   function generateHTML() {
     const useHeader = document.getElementById('headerToggle').checked;
     const useBody   = document.getElementById('bodyToggle').checked;
-    const headerImg = useHeader ? (val('headerImg') || 'https://via.placeholder.com/800x300?text=Header+Image') : null;
-    const bodyImg   = useBody   ? (val('bodyImg')   || 'https://via.placeholder.com/800x500?text=Body+Image')   : null;
+    const headerImg = useHeader ? normalizeGithubUrl(val('headerImg') || 'https://via.placeholder.com/800x300?text=Header+Image') : null;
+    const bodyImg   = useBody   ? normalizeGithubUrl(val('bodyImg')   || 'https://via.placeholder.com/800x500?text=Body+Image')   : null;
     const ctaText     = val('ctaText')     || 'REGISTER NOW';
     const ctaUrl      = val('ctaUrl')      || '#';
     const orgName     = val('orgName')     || 'Organization';
@@ -726,7 +738,15 @@
   }
 
   function previewThumb(inputId, thumbId) {
-    const url = document.getElementById(inputId).value.trim();
+    const input = document.getElementById(inputId);
+    let url = input.value.trim();
+    url = normalizeGithubUrl(url);
+
+    // Update input field if URL was normalized
+    if (url !== input.value.trim()) {
+      input.value = url;
+    }
+
     const thumb = document.getElementById(thumbId);
     if (url) {
       thumb.src = url;
